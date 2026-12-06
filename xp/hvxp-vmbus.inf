@@ -1,0 +1,31 @@
+; hvxp-vmbus.inf - Marks the Hyper-V VMBus ACPI device (ACPI\VMBUS) as
+; installed, so it no longer shows up as an unknown device (code 39).
+;
+; hvxp.sys talks to the hypervisor directly (hypercalls / SynIC) and does not
+; need this device, so no function driver is installed ("raw" device, like
+; XP's own "motherboard resources" entries).
+
+[Version]
+Signature   = "$Windows NT$"
+Class       = System
+ClassGUID   = {4D36E97D-E325-11CE-BFC1-08002BE10318}
+Provider    = %Provider%
+DriverVer   = 12/06/2026,0.7.0.0
+
+[Manufacturer]
+%Provider% = hvxp_Models
+
+[hvxp_Models]
+%VmbusDesc% = hvxp_Vmbus, ACPI\VMBUS
+%VmbusDesc% = hvxp_Vmbus, *VMBUS
+
+[hvxp_Vmbus]
+; nothing to copy
+
+[hvxp_Vmbus.Services]
+; no function driver: the ACPI bus driver runs the device in raw mode
+AddService = , 0x00000002
+
+[Strings]
+Provider  = "hvxp project"
+VmbusDesc = "Hyper-V VMBus (used by hvxp)"

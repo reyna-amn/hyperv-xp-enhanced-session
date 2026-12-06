@@ -1,0 +1,12 @@
+TARGETNAME=hvrelay
+TARGETTYPE=PROGRAM
+TARGETPATH=obj
+UMTYPE=console
+UMENTRY=main
+USE_MSVCRT=1
+INCLUDES=..\..\include
+
+TARGETLIBS=$(SDK_LIB_PATH)\ws2_32.lib \
+           $(SDK_LIB_PATH)\advapi32.lib
+
+SOURCES=hvrelay.c

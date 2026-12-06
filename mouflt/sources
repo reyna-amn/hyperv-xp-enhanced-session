@@ -1,0 +1,6 @@
+TARGETNAME=hvxpmou
+TARGETTYPE=DRIVER
+TARGETPATH=obj
+INCLUDES=..\include
+
+SOURCES=hvxpmou.c

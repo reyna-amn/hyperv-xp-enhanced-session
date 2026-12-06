@@ -1,0 +1,14 @@
+TARGETNAME=hvxp
+TARGETTYPE=DRIVER
+TARGETPATH=obj
+INCLUDES=..\include
+
+SOURCES=hvxp.c \
+        hv.c \
+        synic.c \
+        vmbus.c \
+        hvsock.c \
+        util.c \
+        mouse.c \
+        fcopy.c \
+        device.c

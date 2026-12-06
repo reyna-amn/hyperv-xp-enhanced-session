@@ -1,0 +1,14 @@
+# WDK build output
+obj*/
+objfre_*/
+objchk_*/
+build*.log
+build*.err
+build*.wrn
+out/
+
+# deploy artifacts
+*.iso
+
+# per-machine file written by host/make-shortcut.ps1 (contains the host user's path)
+host/xp-dest.txt
