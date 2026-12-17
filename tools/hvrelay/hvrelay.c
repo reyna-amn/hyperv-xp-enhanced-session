@@ -175,6 +175,20 @@ out:
     return 0;
 }
 
+/*
+ * Loopback socket tuning (v0.10).
+ * - TCP_NODELAY: drive redirection is request/response; Nagle plus delayed
+ *   ACK can hold a small reply for up to 200 ms.
+ * - 256 KB buffers: XP's defaults (8 KB) stall a fast sender on loopback.
+ */
+static void TuneSocket(SOCKET s)
+{
+    int one = 1, size = 256 * 1024;
+    setsockopt(s, IPPROTO_TCP, TCP_NODELAY, (const char *)&one, sizeof(one));
+    setsockopt(s, SOL_SOCKET, SO_RCVBUF, (const char *)&size, sizeof(size));
+    setsockopt(s, SOL_SOCKET, SO_SNDBUF, (const char *)&size, sizeof(size));
+}
+
 /* connection thread: also runs thread A (host -> RDP server) */
 static DWORD WINAPI ConnThread(LPVOID p)
 {
@@ -193,6 +207,7 @@ static DWORD WINAPI ConnThread(LPVOID p)
         InterlockedExchange((LONG *)&g_RdpDown, 1);
         goto done;
     }
+    TuneSocket(c->Sock);
 
     tb = CreateThread(NULL, 0, TcpToHv, c, 0, NULL);
     h = OpenDev();

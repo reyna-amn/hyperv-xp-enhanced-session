@@ -449,7 +449,7 @@ VOID HvsOnRescind(ULONG RelId)
 
 /* ---- data path (polling thread, g_Lock held) -------------------------- */
 
-static VOID ReadRing(HVS_CHAN *c)
+static BOOLEAN ReadRing(HVS_CHAN *c)
 {
     HV_RING_HEADER *in = IN_RING(c);
     PUCHAR data = IN_DATA(c);
@@ -526,6 +526,7 @@ static VOID ReadRing(HVS_CHAN *c)
     if (wake) {
         KeSetEvent(&g_RxEvent[SLOT(c)], IO_NO_INCREMENT, FALSE);
     }
+    return consumed;
 }
 
 static ULONG OutFree(HV_RING_HEADER *out)
@@ -575,7 +576,7 @@ static VOID WritePacket(HVS_CHAN *c, ULONG Len)
     out->WriteIndex = w;
 }
 
-static VOID WriteRing(HVS_CHAN *c)
+static BOOLEAN WriteRing(HVS_CHAN *c)
 {
     HV_RING_HEADER *out = OUT_RING(c);
     ULONG free, chunk;
@@ -622,13 +623,16 @@ static VOID WriteRing(HVS_CHAN *c)
             SignalHost(c);
         }
     }
+    return wrote;
 }
 
-VOID HvsPoll(VOID)
+/* Returns TRUE if any data moved (the polling thread then stays "hot"). */
+BOOLEAN HvsPoll(VOID)
 {
     ULONG i;
     HVS_CHAN *c;
     LONGLONG waited;
+    BOOLEAN busy = FALSE;
 
     ExAcquireFastMutex(&g_Lock);
     for (i = 0; i < HVS_MAX_CHANNELS; i++) {
@@ -638,8 +642,12 @@ VOID HvsPoll(VOID)
             c->UserClosed = TRUE;
         }
         if (c->State == HVS_OPEN) {
-            ReadRing(c);
-            WriteRing(c);
+            if (ReadRing(c)) {
+                busy = TRUE;
+            }
+            if (WriteRing(c)) {
+                busy = TRUE;
+            }
             if (c->UserClosed && c->FinSent) {
                 waited = (KeQueryInterruptTime() - c->FinTime) / 10000;
                 if (c->PeerFin || waited >= HVS_FIN_WAIT_MS) {
@@ -651,6 +659,7 @@ VOID HvsPoll(VOID)
         }
     }
     ExReleaseFastMutex(&g_Lock);
+    return busy;
 }
 
 VOID HvsShutdown(BOOLEAN HostDone)

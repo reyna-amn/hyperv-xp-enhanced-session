@@ -10,6 +10,11 @@ sc stop hvxp >nul 2>&1
 sc delete hvxp
 del "%SystemRoot%\system32\drivers\hvxp.sys"
 del "%SystemRoot%\system32\hvrelay.exe"
+if exist "%SystemRoot%\system32\hvsend.exe" del "%SystemRoot%\system32\hvsend.exe"
+for /f "tokens=2,*" %%A in ('reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders" /v Desktop ^| find "REG_SZ"') do set XPDESK=%%B
+for /f "tokens=2,*" %%A in ('reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders" /v SendTo ^| find "REG_SZ"') do set XPSENDTO=%%B
+if defined XPDESK del "%XPDESK%\ホストへ送る.*" >nul 2>&1
+if defined XPSENDTO del "%XPSENDTO%\ホストへ送る.*" >nul 2>&1
 rem hvxpmou.sys is still loaded until restart; delete the service now, the file next time
 sc delete hvxpmou >nul 2>&1
 echo.

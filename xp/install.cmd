@@ -39,11 +39,15 @@ sc config AudioSrv start= auto >nul
 sc start AudioSrv >nul 2>&1
 
 echo === "ホストへ送る" icon (desktop and Send To menu) ===
-copy /y "%~dp0send-to-host.cmd" "%SystemRoot%\system32\hvxp-send-to-host.cmd" >nul
+copy /y "%~dp0hvsend.exe" "%SystemRoot%\system32\hvsend.exe" >nul
+if exist "%SystemRoot%\system32\hvxp-send-to-host.cmd" del "%SystemRoot%\system32\hvxp-send-to-host.cmd"
 for /f "tokens=2,*" %%A in ('reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders" /v Desktop ^| find "REG_SZ"') do set XPDESK=%%B
 for /f "tokens=2,*" %%A in ('reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders" /v SendTo ^| find "REG_SZ"') do set XPSENDTO=%%B
-if defined XPDESK copy /y "%~dp0send-to-host.cmd" "%XPDESK%\ホストへ送る.cmd" >nul
-if defined XPSENDTO copy /y "%~dp0send-to-host.cmd" "%XPSENDTO%\ホストへ送る.cmd" >nul
+rem v0.10: the .cmd version is replaced by hvsend.exe (copy dialog with a progress bar)
+if defined XPDESK if exist "%XPDESK%\ホストへ送る.cmd" del "%XPDESK%\ホストへ送る.cmd"
+if defined XPSENDTO if exist "%XPSENDTO%\ホストへ送る.cmd" del "%XPSENDTO%\ホストへ送る.cmd"
+if defined XPDESK copy /y "%~dp0hvsend.exe" "%XPDESK%\ホストへ送る.exe" >nul
+if defined XPSENDTO copy /y "%~dp0hvsend.exe" "%XPSENDTO%\ホストへ送る.exe" >nul
 
 echo === starting ===
 sc start hvxp >nul

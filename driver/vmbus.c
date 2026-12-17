@@ -16,6 +16,7 @@
 #include "util.h"
 
 #define POLL_INTERVAL_MS    2       /* timer resolution is raised to 1 ms */
+#define HOT_WINDOW_MS       30      /* keep spinning this long after the last activity */
 
 static PVOID   g_IntPage      = NULL;   /* interrupt page (recv/send halves) */
 static PVOID   g_MonitorPage1 = NULL;
@@ -324,30 +325,62 @@ VOID VmbusDisconnect(VOID)
 
 /* ---- Background polling thread --------------------------------------- */
 
+/*
+ * Polling thread.
+ *
+ * Idle: wake every POLL_INTERVAL_MS (or when kicked) - almost no CPU.
+ * Hot:  while data is moving (file copy, drive redirection, ...) the host
+ *       waits for our reply before it sends more, so a 2 ms sleep per round
+ *       trip caps the throughput at a few MB/s.  For HOT_WINDOW_MS after the
+ *       last activity the thread polls continuously instead, giving the CPU
+ *       to other ready threads between polls (zero-length delay = yield).
+ */
 static VOID NTAPI PollThread(PVOID Context)
 {
     ULONG64 buf[HV_MESSAGE_PAYLOAD_QWORDS];
     ULONG size, type;
-    LARGE_INTEGER timeout;
+    LARGE_INTEGER timeout, yield;
+    ULONGLONG lastBusy = 0, now;
+    BOOLEAN busy, hot = FALSE;
     NTSTATUS st;
     PVOID objs[2];
 
     UNREFERENCED_PARAMETER(Context);
     timeout.QuadPart = -10000 * (LONGLONG)POLL_INTERVAL_MS;
+    yield.QuadPart = 0;
     objs[0] = &g_StopEvent;
     objs[1] = &g_KickEvent;
 
     for (;;) {
-        st = KeWaitForMultipleObjects(2, objs, WaitAny, Executive, KernelMode,
-                                      FALSE, &timeout, NULL);
-        if (st == STATUS_WAIT_0) {
-            break;
+        if (hot) {
+            if (KeReadStateEvent(&g_StopEvent)) {
+                break;
+            }
+            KeDelayExecutionThread(KernelMode, FALSE, &yield);
+        } else {
+            st = KeWaitForMultipleObjects(2, objs, WaitAny, Executive, KernelMode,
+                                          FALSE, &timeout, NULL);
+            if (st == STATUS_WAIT_0) {
+                break;
+            }
         }
+        busy = FALSE;
         while (HvSynicPollMessage(buf, &size, &type)) {
             VmbusHandleMessage(buf, size);
         }
-        HvsPoll();
-        UtilPoll();
+        if (HvsPoll()) {
+            busy = TRUE;
+        }
+        if (UtilPoll()) {
+            busy = TRUE;
+        }
+        now = KeQueryInterruptTime();           /* 100 ns units */
+        if (busy) {
+            lastBusy = now;
+            hot = TRUE;
+        } else if (hot && now - lastBusy > (ULONGLONG)HOT_WINDOW_MS * 10000) {
+            hot = FALSE;
+        }
     }
     PsTerminateSystemThread(STATUS_SUCCESS);
 }

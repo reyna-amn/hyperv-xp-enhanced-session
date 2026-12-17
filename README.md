@@ -69,6 +69,7 @@ Hyper-V 上の **Windows XP Professional SP3 (32bit)** で、VMConnect の **拡
 | `mouflt/` | `hvxpmou.sys`（マウスフィルター） |
 | `include/` | ドライバーとユーザーモードで共有するヘッダー |
 | `tools/hvrelay/` | `hvrelay.exe`（中継サービス） |
+| `tools/hvsend/` | `hvsend.exe`（XP の「ホストへ送る」、進捗バー付き） |
 | `tools/tcprelay/` | 事前検証用の TCP 中継ツール |
 | `xp/` | XP 側のインストール用スクリプト・INF |
 | `host/` | ホスト側の PowerShell スクリプト |

@@ -494,7 +494,7 @@ static VOID HandleMessage(UTIL_SVC *s, PUCHAR Buf, ULONG Len)
     s->Count++;
 }
 
-static VOID ReadChannel(UTIL_SVC *s)
+static BOOLEAN ReadChannel(UTIL_SVC *s)
 {
     UTIL_RING *in = IN_RING(s);
     PUCHAR data = IN_DATA(s);
@@ -539,6 +539,7 @@ static VOID ReadChannel(UTIL_SVC *s)
     if (consumed && (in->FeatureBits & 1) && in->PendingSendSize != 0) {
         Signal(s);
     }
+    return consumed;
 }
 
 static UTIL_SVC *ByRelId(ULONG RelId)
@@ -686,18 +687,23 @@ BOOLEAN UtilOnRescind(ULONG RelId)
     return TRUE;
 }
 
-VOID UtilPoll(VOID)
+/* Returns TRUE if any packet was handled. */
+BOOLEAN UtilPoll(VOID)
 {
     ULONG i;
+    BOOLEAN busy = FALSE;
     for (i = 0; i < SVC_COUNT; i++) {
         if (g_Svc[i].State == U_PENDING &&
             (!g_Svc[i].NeedRelay || HvsListeners() > 0)) {
             OpenSvc(&g_Svc[i]);
         }
-        if (g_Svc[i].State == U_OPEN) {
-            ReadChannel(&g_Svc[i]);
+        /* mouse input does not make the polling thread spin */
+        if (g_Svc[i].State == U_OPEN && ReadChannel(&g_Svc[i]) &&
+            g_Svc[i].Kind != KIND_MOUSE) {
+            busy = TRUE;
         }
     }
+    return busy;
 }
 
 VOID UtilShutdown(BOOLEAN HostDone)

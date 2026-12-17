@@ -17,7 +17,7 @@ VOID    HvsOnOpenResult(const VMBUS_OPEN_RESULT *Msg);
 VOID    HvsOnGpadlTorndown(const VMBUS_GPADL_TORNDOWN *Msg);
 
 /* Called every polling tick: moves data between rings and buffers. */
-VOID    HvsPoll(VOID);
+BOOLEAN HvsPoll(VOID);
 
 /* Called after VMBus UNLOAD. HostDone = TRUE if UNLOAD_RESPONSE arrived. */
 VOID    HvsShutdown(BOOLEAN HostDone);

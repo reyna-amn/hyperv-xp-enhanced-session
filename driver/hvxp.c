@@ -26,7 +26,7 @@
 NTSTATUS DeviceCreate(PDRIVER_OBJECT DriverObject);
 VOID     DeviceDelete(VOID);
 
-#define HVXP_VERSION_STRING "0.9.0"
+#define HVXP_VERSION_STRING "0.10.0"
 
 ULONG g_LogLevel = 1;
 

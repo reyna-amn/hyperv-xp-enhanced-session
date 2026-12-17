@@ -15,7 +15,7 @@ BOOLEAN UtilOnGpadlCreated(const VMBUS_GPADL_CREATED *Msg);
 BOOLEAN UtilOnOpenResult(const VMBUS_OPEN_RESULT *Msg);
 BOOLEAN UtilOnRescind(ULONG RelId);
 
-VOID    UtilPoll(VOID);
+BOOLEAN UtilPoll(VOID);
 VOID    UtilShutdown(BOOLEAN HostDone);
 
 /* Send a packet on an open integration channel (used by mouse.c). */

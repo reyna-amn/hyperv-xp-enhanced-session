@@ -28,12 +28,17 @@ cd /d "%ROOT%tools\hvrelay"
 build -cZg
 if not exist "%ROOT%tools\hvrelay\objfre_wxp_x86\i386\hvrelay.exe" goto fail
 
+cd /d "%ROOT%tools\hvsend"
+build -cZg
+if not exist "%ROOT%tools\hvsend\objfre_wxp_x86\i386\hvsend.exe" goto fail
+
 if not exist "%ROOT%out" mkdir "%ROOT%out"
 copy /y "%ROOT%driver\objfre_wxp_x86\i386\hvxp.sys" "%ROOT%out\" >nul
 copy /y "%ROOT%driver\objfre_wxp_x86\i386\hvxp.pdb" "%ROOT%out\" >nul
 copy /y "%ROOT%mouflt\objfre_wxp_x86\i386\hvxpmou.sys" "%ROOT%out\" >nul
 copy /y "%ROOT%tools\tcprelay\objfre_wxp_x86\i386\tcprelay.exe" "%ROOT%out\" >nul
 copy /y "%ROOT%tools\hvrelay\objfre_wxp_x86\i386\hvrelay.exe" "%ROOT%out\" >nul
+copy /y "%ROOT%tools\hvsend\objfre_wxp_x86\i386\hvsend.exe" "%ROOT%out\" >nul
 copy /y "%ROOT%xp\*.cmd" "%ROOT%out\" >nul
 copy /y "%ROOT%xp\*.inf" "%ROOT%out\" >nul
 copy /y "%ROOT%xp\*.vbs" "%ROOT%out\" >nul

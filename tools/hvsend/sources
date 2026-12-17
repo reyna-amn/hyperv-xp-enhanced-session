@@ -1,0 +1,11 @@
+TARGETNAME=hvsend
+TARGETTYPE=PROGRAM
+TARGETPATH=obj
+UMTYPE=windows
+UMENTRY=wwinmain
+USE_MSVCRT=1
+
+TARGETLIBS=$(SDK_LIB_PATH)\shell32.lib \
+           $(SDK_LIB_PATH)\user32.lib
+
+SOURCES=hvsend.c

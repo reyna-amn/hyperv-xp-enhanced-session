@@ -81,6 +81,37 @@ static ULONG WLen(const WCHAR *s, ULONG max)
     return n;
 }
 
+/*
+ * Length of PathName without a trailing "\<FileName>".
+ *
+ * The host treats -DestinationPath as a folder (that is what Linux guests
+ * expect), so "Copy-VMFile -DestinationPath C:\dir\a.txt" arrives as
+ * PathName "C:\dir\a.txt" + FileName "a.txt".  Taken literally that makes a
+ * folder "a.txt" holding the file.  Drop the duplicated name so the file
+ * lands in C:\dir; a real folder path ("C:\dir") is left as it is.
+ */
+static ULONG DirLen(const WCHAR *Path, ULONG PathLen, const WCHAR *File, ULONG FileLen)
+{
+    ULONG i, start;
+
+    while (PathLen > 3 && Path[PathLen - 1] == L'\\') {
+        PathLen--;                      /* "C:\dir\" -> "C:\dir" */
+    }
+    if (PathLen < FileLen + 3) {
+        return PathLen;
+    }
+    start = PathLen - FileLen;
+    if (Path[start - 1] != L'\\') {
+        return PathLen;
+    }
+    for (i = 0; i < FileLen; i++) {
+        if (RtlUpcaseUnicodeChar(Path[start + i]) != RtlUpcaseUnicodeChar(File[i])) {
+            return PathLen;
+        }
+    }
+    return start - 1;                   /* "C:\dir\a.txt" -> "C:\dir" */
+}
+
 static NTSTATUS OpenDir(PUNICODE_STRING Path)
 {
     OBJECT_ATTRIBUTES oa;
@@ -150,6 +181,9 @@ static ULONG StartCopy(const FCOPY_START *m)
     if (fileLen == 0 || pathLen < 2 || m->PathName[1] != L':') {
         return HV_INVALIDARG;           /* only "X:\..." paths */
     }
+    HVLOG(2, ("hvxp: fcopy: path '%.*ws' file '%.*ws' flags 0x%lX\n",
+             pathLen, m->PathName, fileLen, m->FileName, m->CopyFlags));
+    pathLen = DirLen(m->PathName, pathLen, m->FileName, fileLen);
 
     buf = (PWCHAR)ExAllocatePoolWithTag(PagedPool, bytes, 'pcvH');
     if (buf == NULL) {
@@ -160,7 +194,7 @@ static ULONG StartCopy(const FCOPY_START *m)
     RtlCopyMemory(buf + n, m->PathName, pathLen * sizeof(WCHAR));
     n += pathLen;
     if (buf[n - 1] == L'\\') {
-        n--;                            /* "C:\dir\" -> "C:\dir" */
+        n--;                            /* "C:\" -> "C:" */
     }
 
     dir.Buffer = buf;
